@@ -69,5 +69,5 @@ companies:
     ticker: PEP
     cik: "0000077476"
 
-fiscal_years: [2021, 2022, 2023]
+fiscal_years: [2021, 2022, 2023, 2024, 2025]
 filing_types: ["10-K"]
