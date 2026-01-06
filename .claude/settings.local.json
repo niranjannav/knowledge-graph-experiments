@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git ls-tree:*)",
+      "Bash(test:*)",
+      "Bash(git config:*)",
+      "Bash(tree:*)",
+      "Bash(pip install:*)",
+      "Bash(pip show:*)",
+      "Bash(docker:*)",
+      "Bash(docker-compose:*)"
+    ]
+  }
+}

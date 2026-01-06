@@ -1,0 +1,36 @@
+# Data acquisition
+sec-edgar-downloader>=5.0.0
+requests>=2.31.0
+
+# Data processing
+pandas>=2.1.0
+numpy>=1.26.0
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
+python-xbrl>=1.1.0
+
+# Knowledge Graph
+neo4j>=5.16.0
+py2neo>=2021.2.0
+
+# SQL Database
+psycopg2-binary>=2.9.0
+sqlalchemy>=2.0.0
+
+# Vector Store
+faiss-cpu>=1.7.0
+openai>=1.12.0
+
+# LLM Integration
+anthropic>=0.18.0
+
+# Utilities
+python-dotenv>=1.0.0
+pydantic>=2.6.0
+pyyaml>=6.0.0
+tqdm>=4.66.0
+
+# Testing
+pytest>=8.0.0
+pytest-cov>=4.1.0
+pytest-mock>=3.12.0

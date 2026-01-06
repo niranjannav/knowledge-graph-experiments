@@ -1,0 +1,73 @@
+companies:
+  # FAANG
+  - name: Apple Inc.
+    ticker: AAPL
+    cik: "0000320193"
+  - name: Amazon.com Inc.
+    ticker: AMZN
+    cik: "0001018724"
+  - name: Meta Platforms Inc.
+    ticker: META
+    cik: "0001326801"
+  - name: Netflix Inc.
+    ticker: NFLX
+    cik: "0001065280"
+  - name: Alphabet Inc.
+    ticker: GOOGL
+    cik: "0001652044"
+
+  # Major Tech
+  - name: Microsoft Corporation
+    ticker: MSFT
+    cik: "0000789019"
+  - name: Tesla Inc.
+    ticker: TSLA
+    cik: "0001318605"
+  - name: NVIDIA Corporation
+    ticker: NVDA
+    cik: "0001045810"
+  - name: Intel Corporation
+    ticker: INTC
+    cik: "0000050863"
+  - name: Adobe Inc.
+    ticker: ADBE
+    cik: "0000796343"
+
+  # Retail
+  - name: Walmart Inc.
+    ticker: WMT
+    cik: "0000104169"
+  - name: Target Corporation
+    ticker: TGT
+    cik: "0000027419"
+  - name: Costco Wholesale Corporation
+    ticker: COST
+    cik: "0000909832"
+  - name: The Home Depot Inc.
+    ticker: HD
+    cik: "0000354950"
+
+  # Finance
+  - name: JPMorgan Chase & Co.
+    ticker: JPM
+    cik: "0000019617"
+  - name: Bank of America Corporation
+    ticker: BAC
+    cik: "0000070858"
+
+  # Other
+  - name: Johnson & Johnson
+    ticker: JNJ
+    cik: "0000200406"
+  - name: The Procter & Gamble Company
+    ticker: PG
+    cik: "0000080424"
+  - name: The Coca-Cola Company
+    ticker: KO
+    cik: "0000021344"
+  - name: PepsiCo Inc.
+    ticker: PEP
+    cik: "0000077476"
+
+fiscal_years: [2021, 2022, 2023]
+filing_types: ["10-K"]
