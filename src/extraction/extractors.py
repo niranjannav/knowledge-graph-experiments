@@ -53,18 +53,21 @@ class CompanyExtractor:
 
         Args:
             filing_path: Path to filing
-            cik: Company CIK
+            cik: Company CIK (string or int)
             name: Company name
             ticker: Stock ticker
 
         Returns:
             Company object
         """
+        # Ensure CIK is a string and pad to 10 digits
+        cik_str = str(cik).zfill(10)
+
         return Company(
-            company_id=cik.zfill(10),
+            company_id=cik_str,
             name=name,
             ticker=ticker,
-            cik=cik.zfill(10)
+            cik=cik_str
         )
 
 

@@ -62,7 +62,6 @@ class SECDownloader:
             self.downloader.get(
                 filing_type,
                 company.cik,
-                amount=limit,
                 after=f"{min(self.config.fiscal_years)}-01-01" if self.config.fiscal_years else None,
                 before=f"{max(self.config.fiscal_years) + 1}-12-31" if self.config.fiscal_years else None
             )
