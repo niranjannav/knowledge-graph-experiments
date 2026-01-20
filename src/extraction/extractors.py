@@ -148,15 +148,45 @@ class PeriodExtractor:
 
 
 class FinancialExtractor:
-    """Extract financial metrics (simplified)."""
+    """Extract financial metrics from XBRL-formatted SEC filings."""
 
-    # Common financial metrics to look for
-    METRIC_PATTERNS = {
-        "Revenue": [r'Total\s+(?:net\s+)?revenues?[:\s]+\$?([\d,]+)', r'Net\s+sales[:\s]+\$?([\d,]+)'],
-        "Net Income": [r'Net\s+income[:\s]+\$?([\d,]+)', r'Net\s+earnings[:\s]+\$?([\d,]+)'],
-        "Total Assets": [r'Total\s+assets[:\s]+\$?([\d,]+)'],
-        "Total Liabilities": [r'Total\s+liabilities[:\s]+\$?([\d,]+)'],
-        "Operating Cash Flow": [r'Operating\s+(?:activities|cash\s+flow)[:\s]+\$?([\d,]+)'],
+    # XBRL tags mapping to friendly metric names
+    # Format: metric_name -> list of XBRL tag patterns
+    XBRL_METRIC_TAGS = {
+        "Revenue": [
+            r'us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax',
+            r'us-gaap:Revenues',
+            r'us-gaap:SalesRevenueNet',
+            r'us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax',
+        ],
+        "Net Income": [
+            r'us-gaap:NetIncomeLoss',
+            r'us-gaap:ProfitLoss',
+            r'us-gaap:NetIncomeLossAvailableToCommonStockholdersBasic',
+        ],
+        "Total Assets": [
+            r'us-gaap:Assets',
+        ],
+        "Total Liabilities": [
+            r'us-gaap:Liabilities',
+            r'us-gaap:LiabilitiesAndStockholdersEquity',
+        ],
+        "Operating Cash Flow": [
+            r'us-gaap:NetCashProvidedByUsedInOperatingActivities',
+        ],
+        "Total Equity": [
+            r'us-gaap:StockholdersEquity',
+            r'us-gaap:StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest',
+        ],
+        "Gross Profit": [
+            r'us-gaap:GrossProfit',
+        ],
+        "Operating Income": [
+            r'us-gaap:OperatingIncomeLoss',
+        ],
+        "Earnings Per Share": [
+            r'us-gaap:EarningsPerShareBasic',
+        ],
     }
 
     @staticmethod
@@ -166,7 +196,7 @@ class FinancialExtractor:
         period_id: str
     ) -> List[FinancialMetric]:
         """
-        Extract financial metrics (simplified extraction).
+        Extract financial metrics from XBRL-formatted SEC filing.
 
         Args:
             filing_path: Path to filing
@@ -178,19 +208,114 @@ class FinancialExtractor:
         """
         metrics = []
         parser = FilingParser(filing_path)
+        content = parser.content
 
-        for metric_name, patterns in FinancialExtractor.METRIC_PATTERNS.items():
+        # Track which metrics we've already found to avoid duplicates
+        found_metrics = set()
+
+        for metric_name, xbrl_tags in FinancialExtractor.XBRL_METRIC_TAGS.items():
+            if metric_name in found_metrics:
+                continue
+
+            for tag in xbrl_tags:
+                # Pattern to match XBRL inline format: name="us-gaap:Tag" ... scale="X" ...>VALUE<
+                # The scale attribute indicates: 6 = millions, 9 = billions, 3 = thousands
+                # Example: us-gaap:NetIncomeLoss" format="ixt:num-dot-decimal" scale="6" id="f-102">93,736<
+                pattern = rf'{tag}"[^>]*?scale="(\d+)"[^>]*>([0-9,.-]+)<'
+
+                matches = re.findall(pattern, content, re.IGNORECASE)
+
+                # If no scale attribute, try pattern without scale
+                if not matches:
+                    pattern_no_scale = rf'{tag}"[^>]*>([0-9,.-]+)<'
+                    matches_no_scale = re.findall(pattern_no_scale, content, re.IGNORECASE)
+                    # Convert to same format with empty scale
+                    matches = [('', m) for m in matches_no_scale]
+
+                if matches:
+                    # Take the first valid match (usually the most recent/relevant value)
+                    for scale_str, value_str in matches:
+                        try:
+                            # Clean up value string
+                            value_str = value_str.replace(',', '').strip()
+                            if not value_str or value_str == '-':
+                                continue
+
+                            value = float(value_str)
+
+                            # Apply scale multiplier
+                            # scale="6" means millions, scale="9" means billions
+                            if scale_str:
+                                scale_factor = int(scale_str)
+                                value = value * (10 ** scale_factor)
+                                scale = f"10^{scale_factor}"
+                            else:
+                                scale = "actual"
+
+                            # Skip negative values for certain metrics or very small values
+                            if value <= 0 and metric_name in ["Revenue", "Total Assets"]:
+                                continue
+
+                            metrics.append(FinancialMetric(
+                                metric_id=str(uuid.uuid4()),
+                                filing_id=filing_id,
+                                period_id=period_id,
+                                metric_name=metric_name,
+                                value=value,
+                                unit="USD",
+                                scale=scale
+                            ))
+                            found_metrics.add(metric_name)
+                            break  # Found valid value for this metric
+
+                        except (ValueError, TypeError) as e:
+                            logger.debug(f"Error parsing {metric_name} value '{value_str}': {e}")
+                            continue
+
+                    if metric_name in found_metrics:
+                        break  # Move to next metric
+
+        # Fallback: try plain text patterns if XBRL didn't work
+        if not metrics:
+            metrics = FinancialExtractor._extract_from_text(content, filing_id, period_id)
+
+        return metrics
+
+    @staticmethod
+    def _extract_from_text(
+        content: str,
+        filing_id: str,
+        period_id: str
+    ) -> List[FinancialMetric]:
+        """Fallback extraction from plain text patterns."""
+        metrics = []
+
+        # Plain text patterns as fallback
+        text_patterns = {
+            "Revenue": [
+                r'(?:Total\s+)?(?:net\s+)?(?:revenues?|sales)[:\s]+\$?\s*([\d,]+(?:\.\d+)?)\s*(?:million|billion)?',
+            ],
+            "Net Income": [
+                r'Net\s+(?:income|earnings)[:\s]+\$?\s*([\d,]+(?:\.\d+)?)\s*(?:million|billion)?',
+            ],
+        }
+
+        for metric_name, patterns in text_patterns.items():
             for pattern in patterns:
-                match = re.search(pattern, parser.content, re.IGNORECASE)
+                match = re.search(pattern, content, re.IGNORECASE)
                 if match:
                     try:
                         value_str = match.group(1).replace(',', '')
                         value = float(value_str)
 
-                        # Determine scale (millions/billions)
-                        if value < 1000000:
-                            value *= 1000  # Likely in thousands
-                            scale = "thousands"
+                        # Check if "billion" or "million" follows
+                        context = content[match.end():match.end()+20].lower()
+                        if 'billion' in context:
+                            value *= 1e9
+                            scale = "billions"
+                        elif 'million' in context:
+                            value *= 1e6
+                            scale = "millions"
                         else:
                             scale = "actual"
 
@@ -203,9 +328,9 @@ class FinancialExtractor:
                             unit="USD",
                             scale=scale
                         ))
-                        break  # Found this metric, move to next
+                        break
                     except Exception as e:
-                        logger.debug(f"Error parsing {metric_name}: {e}")
+                        logger.debug(f"Error parsing text pattern for {metric_name}: {e}")
                         continue
 
         return metrics
